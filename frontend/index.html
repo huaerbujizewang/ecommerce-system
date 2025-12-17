@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>电商数据管理系统</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background-color: #f4f4f9; }
+        h1 { color: #333; }
+        .card { background: white; border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .btn { padding: 5px 10px; cursor: pointer; color: white; border: none; border-radius: 4px; }
+        .btn-del { background-color: #ff4d4f; }
+        .btn-detail { background-color: #1890ff; margin-right: 5px; }
+    </style>
+</head>
+<body>
+    <h1>商品管理看板</h1>
+    <div id="product-list">加载中...</div>
+
+    <script>
+        const API_URL = '/api/products';
+
+        // 加载列表
+        function loadProducts() {
+            fetch(API_URL)
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById('product-list');
+                    list.innerHTML = '';
+                    data.forEach(p => {
+                        const div = document.createElement('div');
+                        div.className = 'card';
+                        div.innerHTML = `
+                            <h3>${p.name} <small style="color:gray; font-size:0.6em">ID: ${p.id}</small></h3>
+                            <p>价格: ¥${p.price}</p>
+                            <p>${p.description}</p>
+                            <button class="btn btn-detail" onclick="viewDetail(${p.id})">详情</button>
+                            <button class="btn btn-del" onclick="deleteProduct(${p.id})">删除</button>
+                        `;
+                        list.appendChild(div);
+                    });
+                });
+        }
+
+        // 查看详情 (调用详情接口)
+        function viewDetail(id) {
+            fetch(`${API_URL}/${id}`)
+                .then(res => res.json())
+                .then(p => {
+                    alert(`【商品详情】\n名称：${p.name}\n价格：${p.price}\n描述：${p.description}\n\n(此处模拟跳转详情页)`);
+                });
+        }
+
+        // 删除商品 (调用删除接口)
+        function deleteProduct(id) {
+            if(confirm('确定要删除吗？')) {
+                fetch(`${API_URL}/${id}`, { method: 'DELETE' })
+                    .then(res => {
+                        if(res.ok) loadProducts();
+                        else alert('删除失败');
+                    });
+            }
+        }
+
+        loadProducts();
+    </script>
+</body>
+</html>

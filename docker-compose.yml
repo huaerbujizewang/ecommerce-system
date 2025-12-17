@@ -1,0 +1,72 @@
+services:
+  # 1. 数据库
+  mysql:
+    image: mysql:8.0
+    container_name: ecommerce-db
+    environment:
+      MYSQL_ROOT_PASSWORD: myrootpassword
+      MYSQL_DATABASE: ecommerce
+      MYSQL_USER: user
+      MYSQL_PASSWORD: userpassword
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # 2. 后端 API
+  backend:
+    build: ./backend
+    container_name: ecommerce-backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_USER: root
+      DB_PASSWORD: myrootpassword
+    networks:
+      - app-network
+
+  # 3. 前端 Nginx
+  frontend:
+    build: ./frontend
+    container_name: ecommerce-frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+  # 4. Prometheus (监控采集) - 新增
+  prometheus:
+    image: prom/prometheus
+    container_name: ecommerce-prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - app-network
+
+  # 5. Grafana (监控展示) - 新增
+  grafana:
+    image: grafana/grafana
+    container_name: ecommerce-grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - app-network
+
+volumes:
+  mysql_data:
+
+networks:
+  app-network:
+    driver: bridge
